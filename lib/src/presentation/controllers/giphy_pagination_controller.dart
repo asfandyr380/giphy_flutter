@@ -28,6 +28,7 @@ class GiphyPaginationController extends ChangeNotifier {
   int _offset = 0;
   final int _limit = 25;
   CancelToken? _cancelToken;
+  bool _isDisposed = false;
 
   GiphyPaginationController({
     required this.repository,
@@ -42,7 +43,7 @@ class GiphyPaginationController extends ChangeNotifier {
     _offset = 0;
     _hasMore = true;
     _error = null;
-    notifyListeners();
+    _safeNotifyListeners();
     await loadMore();
   }
 
@@ -52,7 +53,7 @@ class GiphyPaginationController extends ChangeNotifier {
     _offset = 0;
     _hasMore = true;
     _error = null;
-    notifyListeners();
+    _safeNotifyListeners();
     await loadMore();
   }
 
@@ -61,7 +62,7 @@ class GiphyPaginationController extends ChangeNotifier {
 
     _isLoading = true;
     _error = null;
-    notifyListeners();
+    _safeNotifyListeners();
 
     _cancelToken?.cancel();
     _cancelToken = CancelToken();
@@ -107,6 +108,12 @@ class GiphyPaginationController extends ChangeNotifier {
       _error = GiphyUnknownException(e.toString());
     } finally {
       _isLoading = false;
+      _safeNotifyListeners();
+    }
+  }
+
+  void _safeNotifyListeners() {
+    if (!_isDisposed) {
       notifyListeners();
     }
   }
@@ -118,11 +125,12 @@ class GiphyPaginationController extends ChangeNotifier {
     _hasMore = true;
     _query = null;
     _error = null;
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   @override
   void dispose() {
+    _isDisposed = true;
     _cancelToken?.cancel();
     super.dispose();
   }
