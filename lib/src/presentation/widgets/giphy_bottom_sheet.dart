@@ -3,10 +3,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:giphy_flutter/src/data/datasources/giphy_remote_data_source.dart';
-import 'package:giphy_flutter/src/data/repositories/giphy_repository_impl.dart';
+import 'package:giphy_flutter/src/core/di/giphy_service_locator.dart';
 import 'package:giphy_flutter/src/domain/entities/giphy_entities.dart';
-import 'package:giphy_flutter/src/domain/usecases/giphy_usecases.dart';
 import 'package:giphy_flutter/src/presentation/controllers/giphy_pagination_controller.dart';
 import 'package:giphy_flutter/src/presentation/widgets/giphy_theme.dart';
 import 'package:provider/provider.dart';
@@ -51,42 +49,27 @@ class GiphyBottomSheet extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final searchGifsUseCase = useMemoized(() {
-      if (!showTypeSelector && initialType != GiphyType.gif) return null;
-      final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
-      final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
-      return SearchGifsUseCase(repository);
-    }, [apiKey, showTypeSelector, initialType]);
-
-    final getTrendingGifsUseCase = useMemoized(() {
-      if (!showTypeSelector && initialType != GiphyType.gif) return null;
-      final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
-      final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
-      return GetTrendingGifsUseCase(repository);
-    }, [apiKey, showTypeSelector, initialType]);
-
-    final getTrendingStickersUseCase = useMemoized(() {
-      if (!showTypeSelector && initialType != GiphyType.sticker) return null;
-      final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
-      final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
-      return GetTrendingStickersUseCase(repository);
-    }, [apiKey, showTypeSelector, initialType]);
-
-    final searchStickersUseCase = useMemoized(() {
-      if (!showTypeSelector && initialType != GiphyType.sticker) return null;
-      final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
-      final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
-      return SearchStickersUseCase(repository);
-    }, [apiKey, showTypeSelector, initialType]);
+    final deps = useMemoized(
+      () => GiphyServiceLocator().getDependencies(apiKey),
+      [apiKey],
+    );
 
     return Provider.value(
       value: theme,
       child: ChangeNotifierProvider(
         create: (_) => GiphyPaginationController(
-          searchGifsUseCase: searchGifsUseCase,
-          getTrendingGifsUseCase: getTrendingGifsUseCase,
-          getTrendingStickersUseCase: getTrendingStickersUseCase,
-          searchStickersUseCase: searchStickersUseCase,
+          searchGifsUseCase: showTypeSelector || initialType == GiphyType.gif
+              ? deps.searchGifsUseCase
+              : null,
+          getTrendingGifsUseCase: showTypeSelector || initialType == GiphyType.gif
+              ? deps.getTrendingGifsUseCase
+              : null,
+          getTrendingStickersUseCase: showTypeSelector || initialType == GiphyType.sticker
+              ? deps.getTrendingStickersUseCase
+              : null,
+          searchStickersUseCase: showTypeSelector || initialType == GiphyType.sticker
+              ? deps.searchStickersUseCase
+              : null,
           type: initialType,
           rating: rating,
         )..loadTrending(),
