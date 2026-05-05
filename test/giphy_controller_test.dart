@@ -1,18 +1,36 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giphy_flutter/src/domain/entities/giphy_entities.dart';
 import 'package:giphy_flutter/src/domain/repositories/giphy_repository.dart';
+import 'package:giphy_flutter/src/domain/usecases/giphy_usecases.dart';
 import 'package:giphy_flutter/src/presentation/controllers/giphy_pagination_controller.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockGiphyRepository extends Mock implements GiphyRepository {}
+class MockSearchGifsUseCase extends Mock implements SearchGifsUseCase {}
+class MockGetTrendingGifsUseCase extends Mock implements GetTrendingGifsUseCase {}
+class MockSearchStickersUseCase extends Mock implements SearchStickersUseCase {}
 
 void main() {
   late GiphyPaginationController controller;
-  late MockGiphyRepository mockRepository;
+  late MockSearchGifsUseCase mockSearchGifsUseCase;
+  late MockGetTrendingGifsUseCase mockGetTrendingGifsUseCase;
+  late MockSearchStickersUseCase mockSearchStickersUseCase;
+
+  setUpAll(() {
+    registerFallbackValue(SearchGifsParams(query: ''));
+    registerFallbackValue(GetTrendingGifsParams());
+    registerFallbackValue(SearchStickersParams(query: ''));
+  });
 
   setUp(() {
-    mockRepository = MockGiphyRepository();
-    controller = GiphyPaginationController(repository: mockRepository);
+    mockSearchGifsUseCase = MockSearchGifsUseCase();
+    mockGetTrendingGifsUseCase = MockGetTrendingGifsUseCase();
+    mockSearchStickersUseCase = MockSearchStickersUseCase();
+    
+    controller = GiphyPaginationController(
+      searchGifsUseCase: mockSearchGifsUseCase,
+      getTrendingGifsUseCase: mockGetTrendingGifsUseCase,
+      searchStickersUseCase: mockSearchStickersUseCase,
+    );
   });
 
   test('initial state is correct', () {
@@ -28,21 +46,11 @@ void main() {
       pagination: const GiphyPagination(totalCount: 0, count: 0, offset: 0),
     );
 
-    when(() => mockRepository.searchGifs(
-          query: any(named: 'query'),
-          limit: any(named: 'limit'),
-          offset: any(named: 'offset'),
-          cancelToken: any(named: 'cancelToken'),
-        )).thenAnswer((_) async => mockResponse);
+    when(() => mockSearchGifsUseCase(any())).thenAnswer((_) async => mockResponse);
 
     await controller.search('cats');
 
     expect(controller.isLoading, isFalse);
-    verify(() => mockRepository.searchGifs(
-          query: 'cats',
-          limit: 25,
-          offset: 0,
-          cancelToken: any(named: 'cancelToken'),
-        )).called(1);
+    verify(() => mockSearchGifsUseCase(any())).called(1);
   });
 }

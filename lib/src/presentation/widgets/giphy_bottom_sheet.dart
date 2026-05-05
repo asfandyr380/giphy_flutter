@@ -3,15 +3,17 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:giphy_flutter/src/data/datasources/giphy_remote_data_source.dart';
 import 'package:giphy_flutter/src/data/repositories/giphy_repository_impl.dart';
 import 'package:giphy_flutter/src/domain/entities/giphy_entities.dart';
+import 'package:giphy_flutter/src/domain/usecases/giphy_usecases.dart';
 import 'package:giphy_flutter/src/presentation/controllers/giphy_pagination_controller.dart';
 import 'package:giphy_flutter/src/presentation/widgets/giphy_theme.dart';
 import 'package:provider/provider.dart';
 
 class GiphyBottomSheet extends HookWidget {
   final String apiKey;
-  final String? rating;
+  final GiphyRating? rating;
   final GiphyType type;
   final bool debug;
   final GiphyTheme theme;
@@ -28,7 +30,7 @@ class GiphyBottomSheet extends HookWidget {
   static Future<GiphyGif?> open(
     BuildContext context, {
     required String apiKey,
-    String? rating,
+    GiphyRating? rating,
     GiphyType type = GiphyType.gif,
     bool debug = false,
     GiphyTheme theme = GiphyTheme.dark,
@@ -49,15 +51,31 @@ class GiphyBottomSheet extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = useMemoized(
-      () => GiphyRepositoryImpl(apiKey: apiKey, debug: debug),
-    );
+    final searchGifsUseCase = useMemoized(() {
+      final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
+      final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
+      return SearchGifsUseCase(repository);
+    }, [apiKey]);
+
+    final getTrendingGifsUseCase = useMemoized(() {
+      final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
+      final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
+      return GetTrendingGifsUseCase(repository);
+    }, [apiKey]);
+
+    final searchStickersUseCase = useMemoized(() {
+      final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
+      final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
+      return SearchStickersUseCase(repository);
+    }, [apiKey]);
 
     return Provider.value(
       value: theme,
       child: ChangeNotifierProvider(
         create: (_) => GiphyPaginationController(
-          repository: repository,
+          searchGifsUseCase: searchGifsUseCase,
+          getTrendingGifsUseCase: getTrendingGifsUseCase,
+          searchStickersUseCase: searchStickersUseCase,
           type: type,
           rating: rating,
         )..loadTrending(),

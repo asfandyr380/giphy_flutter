@@ -1,5 +1,18 @@
 import 'package:equatable/equatable.dart';
 
+enum GiphyRating {
+  g('g'),
+  pg('pg'),
+  pg13('pg-13'),
+  r('r');
+
+  final String value;
+  const GiphyRating(this.value);
+
+  @override
+  String toString() => value;
+}
+
 class GiphyGif extends Equatable {
   final String id;
   final String title;

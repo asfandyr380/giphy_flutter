@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:giphy_flutter/src/core/error/giphy_exceptions.dart';
 import 'package:giphy_flutter/src/domain/entities/giphy_entities.dart';
 import 'package:giphy_flutter/src/domain/repositories/giphy_repository.dart';
+import 'package:giphy_flutter/src/domain/usecases/giphy_usecases.dart';
 
 enum GiphyType { gif, sticker }
 
 class GiphyPaginationController extends ChangeNotifier {
-  final GiphyRepository repository;
+  final SearchGifsUseCase searchGifsUseCase;
+  final GetTrendingGifsUseCase getTrendingGifsUseCase;
+  final SearchStickersUseCase searchStickersUseCase;
   final GiphyType type;
-  final String? rating;
+  final GiphyRating? rating;
 
   List<GiphyGif> _gifs = [];
   List<GiphyGif> get gifs => _gifs;
@@ -31,7 +34,9 @@ class GiphyPaginationController extends ChangeNotifier {
   bool _isDisposed = false;
 
   GiphyPaginationController({
-    required this.repository,
+    required this.searchGifsUseCase,
+    required this.getTrendingGifsUseCase,
+    required this.searchStickersUseCase,
     this.type = GiphyType.gif,
     this.rating,
   });
@@ -72,29 +77,29 @@ class GiphyPaginationController extends ChangeNotifier {
 
       if (_query != null && _query!.isNotEmpty) {
         if (type == GiphyType.gif) {
-          response = await repository.searchGifs(
+          response = await searchGifsUseCase(SearchGifsParams(
             query: _query!,
             limit: _limit,
             offset: _offset,
             rating: rating,
             cancelToken: _cancelToken,
-          );
+          ));
         } else {
-          response = await repository.searchStickers(
+          response = await searchStickersUseCase(SearchStickersParams(
             query: _query!,
             limit: _limit,
             offset: _offset,
             rating: rating,
             cancelToken: _cancelToken,
-          );
+          ));
         }
       } else {
-        response = await repository.trendingGifs(
+        response = await getTrendingGifsUseCase(GetTrendingGifsParams(
           limit: _limit,
           offset: _offset,
           rating: rating,
           cancelToken: _cancelToken,
-        );
+        ));
       }
 
       _gifs.addAll(response.data);

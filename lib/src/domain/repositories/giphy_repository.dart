@@ -6,20 +6,20 @@ abstract class GiphyRepository {
     required String query,
     int limit = 25,
     int offset = 0,
-    String? rating,
+    GiphyRating? rating,
     CancelToken? cancelToken,
   });
 
   Future<GiphyResponseContainer<List<GiphyGif>>> trendingGifs({
     int limit = 25,
     int offset = 0,
-    String? rating,
+    GiphyRating? rating,
     CancelToken? cancelToken,
   });
 
   Future<GiphyResponseContainer<GiphyGif>> randomGif({
     String? tag,
-    String? rating,
+    GiphyRating? rating,
     CancelToken? cancelToken,
   });
 
@@ -27,7 +27,7 @@ abstract class GiphyRepository {
     required String query,
     int limit = 25,
     int offset = 0,
-    String? rating,
+    GiphyRating? rating,
     CancelToken? cancelToken,
   });
 }
