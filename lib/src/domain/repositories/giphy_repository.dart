@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:giphy_flutter/src/domain/entities/giphy_entities.dart';
 
 abstract class GiphyRepository {
@@ -6,17 +7,20 @@ abstract class GiphyRepository {
     int limit = 25,
     int offset = 0,
     String? rating,
+    CancelToken? cancelToken,
   });
 
   Future<GiphyResponseContainer<List<GiphyGif>>> trendingGifs({
     int limit = 25,
     int offset = 0,
     String? rating,
+    CancelToken? cancelToken,
   });
 
   Future<GiphyResponseContainer<GiphyGif>> randomGif({
     String? tag,
     String? rating,
+    CancelToken? cancelToken,
   });
 
   Future<GiphyResponseContainer<List<GiphyGif>>> searchStickers({
@@ -24,6 +28,7 @@ abstract class GiphyRepository {
     int limit = 25,
     int offset = 0,
     String? rating,
+    CancelToken? cancelToken,
   });
 }
 

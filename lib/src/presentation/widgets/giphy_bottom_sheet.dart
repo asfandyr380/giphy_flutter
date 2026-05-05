@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:giphy_flutter/src/data/repositories/giphy_repository_impl.dart';
 import 'package:giphy_flutter/src/domain/entities/giphy_entities.dart';
 import 'package:giphy_flutter/src/presentation/controllers/giphy_pagination_controller.dart';
+import 'package:giphy_flutter/src/presentation/widgets/giphy_theme.dart';
 import 'package:provider/provider.dart';
 
 class GiphyBottomSheet extends HookWidget {
@@ -12,6 +14,7 @@ class GiphyBottomSheet extends HookWidget {
   final String? rating;
   final GiphyType type;
   final bool debug;
+  final GiphyTheme theme;
 
   const GiphyBottomSheet({
     super.key,
@@ -19,6 +22,7 @@ class GiphyBottomSheet extends HookWidget {
     this.rating,
     this.type = GiphyType.gif,
     this.debug = false,
+    this.theme = GiphyTheme.dark,
   });
 
   static Future<GiphyGif?> open(
@@ -27,6 +31,7 @@ class GiphyBottomSheet extends HookWidget {
     String? rating,
     GiphyType type = GiphyType.gif,
     bool debug = false,
+    GiphyTheme theme = GiphyTheme.dark,
   }) {
     return showModalBottomSheet<GiphyGif>(
       context: context,
@@ -37,6 +42,7 @@ class GiphyBottomSheet extends HookWidget {
         rating: rating,
         type: type,
         debug: debug,
+        theme: theme,
       ),
     );
   }
@@ -47,13 +53,16 @@ class GiphyBottomSheet extends HookWidget {
       () => GiphyRepositoryImpl(apiKey: apiKey, debug: debug),
     );
 
-    return ChangeNotifierProvider(
-      create: (_) => GiphyPaginationController(
-        repository: repository,
-        type: type,
-        rating: rating,
-      )..loadTrending(),
-      child: _GiphyBottomSheetContent(),
+    return Provider.value(
+      value: theme,
+      child: ChangeNotifierProvider(
+        create: (_) => GiphyPaginationController(
+          repository: repository,
+          type: type,
+          rating: rating,
+        )..loadTrending(),
+        child: _GiphyBottomSheetContent(),
+      ),
     );
   }
 }
@@ -62,6 +71,7 @@ class _GiphyBottomSheetContent extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<GiphyPaginationController>();
+    final theme = context.watch<GiphyTheme>();
     final scrollController = useScrollController();
     final searchController = useTextEditingController();
     final debouncer = useRef<Timer?>(null);
@@ -80,28 +90,29 @@ class _GiphyBottomSheetContent extends HookWidget {
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
-      decoration: const BoxDecoration(
-        color: Color(0xFF121212),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: theme.backgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         children: [
-          _buildHandle(),
-          _buildSearchBar(context, searchController, debouncer, controller),
-          Expanded(child: _buildGrid(controller, scrollController)),
+          _buildHandle(theme),
+          _buildSearchBar(context, searchController, debouncer, controller, theme),
+          Expanded(child: _buildBody(controller, scrollController, theme)),
+          _buildFooter(),
         ],
       ),
     );
   }
 
-  Widget _buildHandle() {
+  Widget _buildHandle(GiphyTheme theme) {
     return Center(
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 12),
         width: 40,
         height: 4,
         decoration: BoxDecoration(
-          color: Colors.grey[600],
+          color: theme.handleColor,
           borderRadius: BorderRadius.circular(2),
         ),
       ),
@@ -113,18 +124,19 @@ class _GiphyBottomSheetContent extends HookWidget {
     TextEditingController searchController,
     ObjectRef<Timer?> debouncer,
     GiphyPaginationController controller,
+    GiphyTheme theme,
   ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: TextField(
         controller: searchController,
-        style: const TextStyle(color: Colors.white),
+        style: theme.searchTextStyle,
         decoration: InputDecoration(
           hintText: 'Search GIPHY',
-          hintStyle: TextStyle(color: Colors.grey[400]),
-          prefixIcon: const Icon(Icons.search, color: Colors.grey),
+          hintStyle: theme.hintStyle,
+          prefixIcon: Icon(Icons.search, color: theme.hintStyle.color),
           filled: true,
-          fillColor: Colors.grey[900],
+          fillColor: theme.searchBarColor,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
@@ -145,19 +157,42 @@ class _GiphyBottomSheetContent extends HookWidget {
     );
   }
 
-  Widget _buildGrid(
+  Widget _buildBody(
     GiphyPaginationController controller,
     ScrollController scrollController,
+    GiphyTheme theme,
   ) {
+    if (controller.error != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, color: Colors.red, size: 48),
+            const SizedBox(height: 16),
+            Text(
+              controller.error!.message,
+              style: theme.searchTextStyle,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => controller.loadMore(),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (controller.isLoading && controller.gifs.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: Colors.white),
+      return Center(
+        child: CircularProgressIndicator(color: theme.loadingIndicatorColor),
       );
     }
 
     if (controller.gifs.isEmpty && !controller.isLoading) {
-      return const Center(
-        child: Text('No results found', style: TextStyle(color: Colors.white)),
+      return Center(
+        child: Text('No results found', style: theme.searchTextStyle),
       );
     }
 
@@ -173,25 +208,46 @@ class _GiphyBottomSheetContent extends HookWidget {
       itemCount: controller.gifs.length + (controller.hasMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == controller.gifs.length) {
-          return const Center(
-            child: CircularProgressIndicator(color: Colors.white),
+          return Center(
+            child: CircularProgressIndicator(color: theme.loadingIndicatorColor),
           );
         }
 
         final gif = controller.gifs[index];
         return GestureDetector(
-          onTap: () => Navigator.of(context).pop(gif),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            Navigator.of(context).pop(gif);
+          },
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: CachedNetworkImage(
               imageUrl: gif.images.fixedHeight.url,
               fit: BoxFit.cover,
-              placeholder: (context, url) => Container(color: Colors.grey[900]),
+              placeholder: (context, url) => Container(color: theme.searchBarColor),
               errorWidget: (context, url, error) => const Icon(Icons.error),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFooter() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Image.network(
+        'https://developers.giphy.com/static/img/powered_by_giphy_dark.png',
+        height: 24,
+        errorBuilder: (context, error, stackTrace) => const Text(
+          'Powered by GIPHY',
+          style: TextStyle(
+            color: Colors.white54,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:giphy_flutter/src/core/error/giphy_exceptions.dart';
 import 'package:giphy_flutter/src/domain/entities/giphy_entities.dart';
 import 'package:giphy_flutter/src/domain/repositories/giphy_repository.dart';
 
@@ -19,9 +21,13 @@ class GiphyPaginationController extends ChangeNotifier {
   bool _hasMore = true;
   bool get hasMore => _hasMore;
 
+  GiphyException? _error;
+  GiphyException? get error => _error;
+
   String? _query;
   int _offset = 0;
   final int _limit = 25;
+  CancelToken? _cancelToken;
 
   GiphyPaginationController({
     required this.repository,
@@ -35,6 +41,7 @@ class GiphyPaginationController extends ChangeNotifier {
     _gifs = [];
     _offset = 0;
     _hasMore = true;
+    _error = null;
     notifyListeners();
     await loadMore();
   }
@@ -44,6 +51,7 @@ class GiphyPaginationController extends ChangeNotifier {
     _gifs = [];
     _offset = 0;
     _hasMore = true;
+    _error = null;
     notifyListeners();
     await loadMore();
   }
@@ -52,7 +60,11 @@ class GiphyPaginationController extends ChangeNotifier {
     if (_isLoading || !_hasMore) return;
 
     _isLoading = true;
+    _error = null;
     notifyListeners();
+
+    _cancelToken?.cancel();
+    _cancelToken = CancelToken();
 
     try {
       final GiphyResponseContainer<List<GiphyGif>> response;
@@ -64,6 +76,7 @@ class GiphyPaginationController extends ChangeNotifier {
             limit: _limit,
             offset: _offset,
             rating: rating,
+            cancelToken: _cancelToken,
           );
         } else {
           response = await repository.searchStickers(
@@ -71,6 +84,7 @@ class GiphyPaginationController extends ChangeNotifier {
             limit: _limit,
             offset: _offset,
             rating: rating,
+            cancelToken: _cancelToken,
           );
         }
       } else {
@@ -78,14 +92,19 @@ class GiphyPaginationController extends ChangeNotifier {
           limit: _limit,
           offset: _offset,
           rating: rating,
+          cancelToken: _cancelToken,
         );
       }
 
       _gifs.addAll(response.data);
       _offset += response.data.length;
       _hasMore = response.pagination?.hasMore ?? false;
+    } on GiphyException catch (e) {
+      if (e is! GiphyUnknownException || e.message != 'Request cancelled') {
+        _error = e;
+      }
     } catch (e) {
-      // Handle error
+      _error = GiphyUnknownException(e.toString());
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -93,10 +112,18 @@ class GiphyPaginationController extends ChangeNotifier {
   }
 
   void reset() {
+    _cancelToken?.cancel();
     _gifs = [];
     _offset = 0;
     _hasMore = true;
     _query = null;
+    _error = null;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _cancelToken?.cancel();
+    super.dispose();
   }
 }

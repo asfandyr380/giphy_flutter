@@ -19,6 +19,7 @@ void main() {
     expect(controller.gifs, isEmpty);
     expect(controller.isLoading, isFalse);
     expect(controller.hasMore, isTrue);
+    expect(controller.error, isNull);
   });
 
   test('search updates query and loads data', () async {
@@ -31,11 +32,17 @@ void main() {
           query: any(named: 'query'),
           limit: any(named: 'limit'),
           offset: any(named: 'offset'),
+          cancelToken: any(named: 'cancelToken'),
         )).thenAnswer((_) async => mockResponse);
 
     await controller.search('cats');
 
     expect(controller.isLoading, isFalse);
-    verify(() => mockRepository.searchGifs(query: 'cats', limit: 25, offset: 0)).called(1);
+    verify(() => mockRepository.searchGifs(
+          query: 'cats',
+          limit: 25,
+          offset: 0,
+          cancelToken: any(named: 'cancelToken'),
+        )).called(1);
   });
 }
