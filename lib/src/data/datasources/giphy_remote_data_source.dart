@@ -32,6 +32,13 @@ abstract class GiphyRemoteDataSource {
     String? rating,
     CancelToken? cancelToken,
   });
+
+  Future<GiphyResponse<List<GiphyGifModel>>> trendingStickers({
+    int limit = 25,
+    int offset = 0,
+    String? rating,
+    CancelToken? cancelToken,
+  });
 }
 
 class GiphyRemoteDataSourceImpl implements GiphyRemoteDataSource {
@@ -150,6 +157,31 @@ class GiphyRemoteDataSourceImpl implements GiphyRemoteDataSource {
           '/stickers/search',
           queryParameters: {
             'q': query,
+            'limit': limit,
+            'offset': offset,
+            if (rating != null) 'rating': rating,
+          },
+          cancelToken: cancelToken,
+        ));
+
+    return GiphyResponse<List<GiphyGifModel>>.fromJson(
+      data,
+      (json) => (json as List)
+          .map((e) => GiphyGifModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  @override
+  Future<GiphyResponse<List<GiphyGifModel>>> trendingStickers({
+    int limit = 25,
+    int offset = 0,
+    String? rating,
+    CancelToken? cancelToken,
+  }) async {
+    final data = await _performRequest(() => _dio.get(
+          '/stickers/trending',
+          queryParameters: {
             'limit': limit,
             'offset': offset,
             if (rating != null) 'rating': rating,

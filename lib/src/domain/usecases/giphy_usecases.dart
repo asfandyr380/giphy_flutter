@@ -69,6 +69,22 @@ class GetTrendingGifsUseCase implements UseCase<GiphyResponseContainer<List<Giph
   }
 }
 
+class GetTrendingStickersUseCase implements UseCase<GiphyResponseContainer<List<GiphyGif>>, GetTrendingGifsParams> {
+  final GiphyRepository repository;
+
+  GetTrendingStickersUseCase(this.repository);
+
+  @override
+  Future<GiphyResponseContainer<List<GiphyGif>>> call(GetTrendingGifsParams params) {
+    return repository.trendingStickers(
+      limit: params.limit,
+      offset: params.offset,
+      rating: params.rating,
+      cancelToken: params.cancelToken,
+    );
+  }
+}
+
 class SearchStickersParams {
   final String query;
   final int limit;

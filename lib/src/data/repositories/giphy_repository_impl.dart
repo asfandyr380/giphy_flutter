@@ -89,4 +89,24 @@ class GiphyRepositoryImpl implements GiphyRepository {
       pagination: response.pagination,
     );
   }
+
+  @override
+  Future<GiphyResponseContainer<List<GiphyGif>>> trendingStickers({
+    int limit = 25,
+    int offset = 0,
+    GiphyRating? rating,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await remoteDataSource.trendingStickers(
+      limit: limit,
+      offset: offset,
+      rating: rating?.value,
+      cancelToken: cancelToken,
+    );
+
+    return GiphyResponseContainer(
+      data: response.data,
+      pagination: response.pagination,
+    );
+  }
 }

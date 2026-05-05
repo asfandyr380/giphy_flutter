@@ -40,6 +40,7 @@ class _MyHomePageState extends State<MyHomePage> {
     final gif = await GiphyBottomSheet.open(
       context,
       apiKey: apiKey,
+      showTypeSelector: true,
     );
 
     if (gif != null) {

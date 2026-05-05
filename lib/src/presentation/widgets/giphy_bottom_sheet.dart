@@ -14,23 +14,26 @@ import 'package:provider/provider.dart';
 class GiphyBottomSheet extends HookWidget {
   final String apiKey;
   final GiphyRating? rating;
-  final GiphyType type;
+  final GiphyType initialType;
   final GiphyTheme theme;
+  final bool showTypeSelector;
 
   const GiphyBottomSheet({
     super.key,
     required this.apiKey,
     this.rating,
-    this.type = GiphyType.gif,
+    this.initialType = GiphyType.gif,
     this.theme = GiphyTheme.dark,
+    this.showTypeSelector = false,
   });
 
   static Future<GiphyGif?> open(
     BuildContext context, {
     required String apiKey,
     GiphyRating? rating,
-    GiphyType type = GiphyType.gif,
+    GiphyType initialType = GiphyType.gif,
     GiphyTheme theme = GiphyTheme.dark,
+    bool showTypeSelector = false,
   }) {
     return showModalBottomSheet<GiphyGif>(
       context: context,
@@ -39,8 +42,9 @@ class GiphyBottomSheet extends HookWidget {
       builder: (context) => GiphyBottomSheet(
         apiKey: apiKey,
         rating: rating,
-        type: type,
+        initialType: initialType,
         theme: theme,
+        showTypeSelector: showTypeSelector,
       ),
     );
   }
@@ -48,22 +52,32 @@ class GiphyBottomSheet extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final searchGifsUseCase = useMemoized(() {
+      if (!showTypeSelector && initialType != GiphyType.gif) return null;
       final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
       final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
       return SearchGifsUseCase(repository);
-    }, [apiKey]);
+    }, [apiKey, showTypeSelector, initialType]);
 
     final getTrendingGifsUseCase = useMemoized(() {
+      if (!showTypeSelector && initialType != GiphyType.gif) return null;
       final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
       final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
       return GetTrendingGifsUseCase(repository);
-    }, [apiKey]);
+    }, [apiKey, showTypeSelector, initialType]);
+
+    final getTrendingStickersUseCase = useMemoized(() {
+      if (!showTypeSelector && initialType != GiphyType.sticker) return null;
+      final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
+      final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
+      return GetTrendingStickersUseCase(repository);
+    }, [apiKey, showTypeSelector, initialType]);
 
     final searchStickersUseCase = useMemoized(() {
+      if (!showTypeSelector && initialType != GiphyType.sticker) return null;
       final dataSource = GiphyRemoteDataSourceImpl(apiKey: apiKey);
       final repository = GiphyRepositoryImpl(remoteDataSource: dataSource);
       return SearchStickersUseCase(repository);
-    }, [apiKey]);
+    }, [apiKey, showTypeSelector, initialType]);
 
     return Provider.value(
       value: theme,
@@ -71,17 +85,22 @@ class GiphyBottomSheet extends HookWidget {
         create: (_) => GiphyPaginationController(
           searchGifsUseCase: searchGifsUseCase,
           getTrendingGifsUseCase: getTrendingGifsUseCase,
+          getTrendingStickersUseCase: getTrendingStickersUseCase,
           searchStickersUseCase: searchStickersUseCase,
-          type: type,
+          type: initialType,
           rating: rating,
         )..loadTrending(),
-        child: _GiphyBottomSheetContent(),
+        child: _GiphyBottomSheetContent(showTypeSelector: showTypeSelector),
       ),
     );
   }
 }
 
 class _GiphyBottomSheetContent extends HookWidget {
+  final bool showTypeSelector;
+
+  const _GiphyBottomSheetContent({required this.showTypeSelector});
+
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<GiphyPaginationController>();
@@ -111,7 +130,14 @@ class _GiphyBottomSheetContent extends HookWidget {
       child: Column(
         children: [
           _buildHandle(theme),
-          _buildSearchBar(context, searchController, debouncer, controller, theme),
+          _buildSearchBar(
+            context,
+            searchController,
+            debouncer,
+            controller,
+            theme,
+          ),
+          if (showTypeSelector) _buildTypeSelector(controller, theme),
           Expanded(child: _buildBody(controller, scrollController, theme)),
           _buildFooter(),
         ],
@@ -171,6 +197,51 @@ class _GiphyBottomSheetContent extends HookWidget {
     );
   }
 
+  Widget _buildTypeSelector(
+    GiphyPaginationController controller,
+    GiphyTheme theme,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          _buildTypeChip('GIFs', GiphyType.gif, controller, theme),
+          const SizedBox(width: 8),
+          _buildTypeChip('Stickers', GiphyType.sticker, controller, theme),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypeChip(
+    String label,
+    GiphyType type,
+    GiphyPaginationController controller,
+    GiphyTheme theme,
+  ) {
+    final isSelected = controller.type == type;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        controller.setType(type);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? theme.handleColor : theme.searchBarColor,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : theme.hintStyle.color,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody(
     GiphyPaginationController controller,
     ScrollController scrollController,
@@ -223,7 +294,9 @@ class _GiphyBottomSheetContent extends HookWidget {
       itemBuilder: (context, index) {
         if (index == controller.gifs.length) {
           return Center(
-            child: CircularProgressIndicator(color: theme.loadingIndicatorColor),
+            child: CircularProgressIndicator(
+              color: theme.loadingIndicatorColor,
+            ),
           );
         }
 
@@ -238,7 +311,8 @@ class _GiphyBottomSheetContent extends HookWidget {
             child: CachedNetworkImage(
               imageUrl: gif.images.fixedHeight.url,
               fit: BoxFit.cover,
-              placeholder: (context, url) => Container(color: theme.searchBarColor),
+              placeholder: (context, url) =>
+                  Container(color: theme.searchBarColor),
               errorWidget: (context, url, error) => const Icon(Icons.error),
             ),
           ),

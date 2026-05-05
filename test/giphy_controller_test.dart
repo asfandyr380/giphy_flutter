@@ -7,12 +7,14 @@ import 'package:mocktail/mocktail.dart';
 
 class MockSearchGifsUseCase extends Mock implements SearchGifsUseCase {}
 class MockGetTrendingGifsUseCase extends Mock implements GetTrendingGifsUseCase {}
+class MockGetTrendingStickersUseCase extends Mock implements GetTrendingStickersUseCase {}
 class MockSearchStickersUseCase extends Mock implements SearchStickersUseCase {}
 
 void main() {
   late GiphyPaginationController controller;
   late MockSearchGifsUseCase mockSearchGifsUseCase;
   late MockGetTrendingGifsUseCase mockGetTrendingGifsUseCase;
+  late MockGetTrendingStickersUseCase mockGetTrendingStickersUseCase;
   late MockSearchStickersUseCase mockSearchStickersUseCase;
 
   setUpAll(() {
@@ -24,11 +26,13 @@ void main() {
   setUp(() {
     mockSearchGifsUseCase = MockSearchGifsUseCase();
     mockGetTrendingGifsUseCase = MockGetTrendingGifsUseCase();
+    mockGetTrendingStickersUseCase = MockGetTrendingStickersUseCase();
     mockSearchStickersUseCase = MockSearchStickersUseCase();
     
     controller = GiphyPaginationController(
       searchGifsUseCase: mockSearchGifsUseCase,
       getTrendingGifsUseCase: mockGetTrendingGifsUseCase,
+      getTrendingStickersUseCase: mockGetTrendingStickersUseCase,
       searchStickersUseCase: mockSearchStickersUseCase,
     );
   });

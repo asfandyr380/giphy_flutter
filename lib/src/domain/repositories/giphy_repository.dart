@@ -30,6 +30,13 @@ abstract class GiphyRepository {
     GiphyRating? rating,
     CancelToken? cancelToken,
   });
+
+  Future<GiphyResponseContainer<List<GiphyGif>>> trendingStickers({
+    int limit = 25,
+    int offset = 0,
+    GiphyRating? rating,
+    CancelToken? cancelToken,
+  });
 }
 
 class GiphyResponseContainer<T> {

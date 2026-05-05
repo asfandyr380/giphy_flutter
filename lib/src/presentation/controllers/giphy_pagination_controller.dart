@@ -9,11 +9,14 @@ import 'package:giphy_flutter/src/domain/usecases/giphy_usecases.dart';
 enum GiphyType { gif, sticker }
 
 class GiphyPaginationController extends ChangeNotifier {
-  final SearchGifsUseCase searchGifsUseCase;
-  final GetTrendingGifsUseCase getTrendingGifsUseCase;
-  final SearchStickersUseCase searchStickersUseCase;
-  final GiphyType type;
+  final SearchGifsUseCase? searchGifsUseCase;
+  final GetTrendingGifsUseCase? getTrendingGifsUseCase;
+  final GetTrendingStickersUseCase? getTrendingStickersUseCase;
+  final SearchStickersUseCase? searchStickersUseCase;
   final GiphyRating? rating;
+
+  GiphyType _type;
+  GiphyType get type => _type;
 
   List<GiphyGif> _gifs = [];
   List<GiphyGif> get gifs => _gifs;
@@ -34,15 +37,26 @@ class GiphyPaginationController extends ChangeNotifier {
   bool _isDisposed = false;
 
   GiphyPaginationController({
-    required this.searchGifsUseCase,
-    required this.getTrendingGifsUseCase,
-    required this.searchStickersUseCase,
-    this.type = GiphyType.gif,
+    this.searchGifsUseCase,
+    this.getTrendingGifsUseCase,
+    this.getTrendingStickersUseCase,
+    this.searchStickersUseCase,
+    GiphyType type = GiphyType.gif,
     this.rating,
-  });
+  }) : _type = type;
+
+  void setType(GiphyType type) {
+    if (_type == type) return;
+    _type = type;
+    reset();
+    if (_query != null && _query!.isNotEmpty) {
+      search(_query!);
+    } else {
+      loadTrending();
+    }
+  }
 
   Future<void> search(String query) async {
-    if (_query == query) return;
     _query = query;
     _gifs = [];
     _offset = 0;
@@ -76,8 +90,9 @@ class GiphyPaginationController extends ChangeNotifier {
       final GiphyResponseContainer<List<GiphyGif>> response;
 
       if (_query != null && _query!.isNotEmpty) {
-        if (type == GiphyType.gif) {
-          response = await searchGifsUseCase(SearchGifsParams(
+        if (_type == GiphyType.gif) {
+          if (searchGifsUseCase == null) throw GiphyUnknownException('SearchGifsUseCase not provided');
+          response = await searchGifsUseCase!(SearchGifsParams(
             query: _query!,
             limit: _limit,
             offset: _offset,
@@ -85,7 +100,8 @@ class GiphyPaginationController extends ChangeNotifier {
             cancelToken: _cancelToken,
           ));
         } else {
-          response = await searchStickersUseCase(SearchStickersParams(
+          if (searchStickersUseCase == null) throw GiphyUnknownException('SearchStickersUseCase not provided');
+          response = await searchStickersUseCase!(SearchStickersParams(
             query: _query!,
             limit: _limit,
             offset: _offset,
@@ -94,12 +110,23 @@ class GiphyPaginationController extends ChangeNotifier {
           ));
         }
       } else {
-        response = await getTrendingGifsUseCase(GetTrendingGifsParams(
-          limit: _limit,
-          offset: _offset,
-          rating: rating,
-          cancelToken: _cancelToken,
-        ));
+        if (_type == GiphyType.gif) {
+          if (getTrendingGifsUseCase == null) throw GiphyUnknownException('GetTrendingGifsUseCase not provided');
+          response = await getTrendingGifsUseCase!(GetTrendingGifsParams(
+            limit: _limit,
+            offset: _offset,
+            rating: rating,
+            cancelToken: _cancelToken,
+          ));
+        } else {
+          if (getTrendingStickersUseCase == null) throw GiphyUnknownException('GetTrendingStickersUseCase not provided');
+          response = await getTrendingStickersUseCase!(GetTrendingGifsParams(
+            limit: _limit,
+            offset: _offset,
+            rating: rating,
+            cancelToken: _cancelToken,
+          ));
+        }
       }
 
       _gifs.addAll(response.data);
@@ -128,7 +155,6 @@ class GiphyPaginationController extends ChangeNotifier {
     _gifs = [];
     _offset = 0;
     _hasMore = true;
-    _query = null;
     _error = null;
     _safeNotifyListeners();
   }
