@@ -15,7 +15,6 @@ class GiphyBottomSheet extends HookWidget {
   final String apiKey;
   final GiphyRating? rating;
   final GiphyType type;
-  final bool debug;
   final GiphyTheme theme;
 
   const GiphyBottomSheet({
@@ -23,7 +22,6 @@ class GiphyBottomSheet extends HookWidget {
     required this.apiKey,
     this.rating,
     this.type = GiphyType.gif,
-    this.debug = false,
     this.theme = GiphyTheme.dark,
   });
 
@@ -32,7 +30,6 @@ class GiphyBottomSheet extends HookWidget {
     required String apiKey,
     GiphyRating? rating,
     GiphyType type = GiphyType.gif,
-    bool debug = false,
     GiphyTheme theme = GiphyTheme.dark,
   }) {
     return showModalBottomSheet<GiphyGif>(
@@ -43,7 +40,6 @@ class GiphyBottomSheet extends HookWidget {
         apiKey: apiKey,
         rating: rating,
         type: type,
-        debug: debug,
         theme: theme,
       ),
     );
