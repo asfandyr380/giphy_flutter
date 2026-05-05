@@ -34,8 +34,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _selectGif() async {
     // Replace with your actual GIPHY API Key
-    const apiKey =
-        'HX3vuZUuwKdCSgsFKl0WDCgqCNjV02Ic'; // Demo key or placeholder
+    const apiKey = ''; // Demo key or placeholder
 
     final gif = await GiphyBottomSheet.open(
       context,
