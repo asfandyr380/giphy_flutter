@@ -324,16 +324,12 @@ class _GiphyBottomSheetContent extends HookWidget {
   Widget _buildFooter() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Image.network(
-        'https://developers.giphy.com/static/img/powered_by_giphy_dark.png',
-        height: 24,
-        errorBuilder: (context, error, stackTrace) => const Text(
-          'Powered by GIPHY',
-          style: TextStyle(
-            color: Colors.white54,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
+      child: const Text(
+        'Powered by GIPHY',
+        style: TextStyle(
+          color: Colors.white54,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
         ),
       ),
     );
