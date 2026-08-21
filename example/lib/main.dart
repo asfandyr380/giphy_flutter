@@ -30,15 +30,27 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
+  /// Pass your key at build time:
+  /// `flutter run --dart-define=GIPHY_API_KEY=your_key`
+  static const String _apiKey = String.fromEnvironment('GIPHY_API_KEY');
+
   GiphyGif? _selectedGif;
 
-  void _selectGif() async {
-    // Replace with your actual GIPHY API Key
-    const apiKey = ''; // Demo key or placeholder
+  Future<void> _selectGif() async {
+    if (_apiKey.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Run with --dart-define=GIPHY_API_KEY=your_key',
+          ),
+        ),
+      );
+      return;
+    }
 
     final gif = await GiphyBottomSheet.open(
       context,
-      apiKey: apiKey,
+      apiKey: _apiKey,
       showTypeSelector: true,
     );
 
@@ -76,7 +88,7 @@ class _MyHomePageState extends State<MyHomePage> {
             ] else
               const Text('No GIF selected'),
             ElevatedButton.icon(
-              onPressed: _selectGif,
+              onPressed: () => _selectGif(),
               icon: const Icon(Icons.gif),
               label: const Text('Select a GIF'),
             ),

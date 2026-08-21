@@ -1,22 +1,20 @@
 import 'package:dio/dio.dart';
 
+/// Attaches the GIPHY API key to every outgoing request.
+///
+/// The key is injected as the `api_key` query parameter, which is the only
+/// authentication scheme the GIPHY REST API supports.
 class GiphyInterceptor extends Interceptor {
+  /// The GIPHY API key to attach.
   final String apiKey;
 
+  /// Creates an interceptor that signs requests with [apiKey].
   GiphyInterceptor({required this.apiKey});
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    options.queryParameters.addAll({'api_key': apiKey});
-    return super.onRequest(options, handler);
-  }
-
-  @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (err.response?.statusCode == 429) {
-      // Handle rate limit specifically if needed, or just pass through
-      // for the repository to handle.
-    }
-    return super.onError(err, handler);
+    // Only set the key when absent so an explicit per-request override wins.
+    options.queryParameters.putIfAbsent('api_key', () => apiKey);
+    handler.next(options);
   }
 }
