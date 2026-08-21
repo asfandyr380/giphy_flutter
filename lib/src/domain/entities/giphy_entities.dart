@@ -19,6 +19,7 @@ enum GiphyRating {
   /// The literal value GIPHY expects in the `rating` query parameter.
   final String value;
 
+  /// Associates each rating with the literal GIPHY expects.
   const GiphyRating(this.value);
 
   @override

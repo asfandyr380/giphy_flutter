@@ -171,5 +171,4 @@ data. The package's own `test/giphy_ui_test.dart` uses exactly this seam.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Replace `TODO_COPYRIGHT_HOLDER` in that file with
-your name or entity before publishing.
+MIT — see [LICENSE](LICENSE).

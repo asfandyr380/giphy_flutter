@@ -1,9 +1,9 @@
 name: giphy_flutter
 description: A production-ready Flutter SDK and UI package for GIPHY integration.
 version: 0.1.0
-homepage: https://github.com/asfand/giphy_flutter
-repository: https://github.com/asfand/giphy_flutter
-issue_tracker: https://github.com/asfand/giphy_flutter/issues
+homepage: https://github.com/asfandyr380/giphy_flutter
+repository: https://github.com/asfandyr380/giphy_flutter
+issue_tracker: https://github.com/asfandyr380/giphy_flutter/issues
 
 topics:
   - giphy
